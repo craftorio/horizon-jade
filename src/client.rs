@@ -394,7 +394,7 @@ fn count_text(count: i32) -> String {
 
 impl Tooltip {
     pub fn draw(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext) {
-        const PAD: f32 = 4.0;
+        const PAD: f32 = crate::frame::PAD;
         const LINE: f32 = 10.0;
         const ICON: f32 = 16.0;
         const CELL: f32 = 18.0;
@@ -460,10 +460,10 @@ impl Tooltip {
         // `Push` that moves and scales them. Item icons can't go in a buffer (its `Item` op only
         // draws hotbar slots), so they are drawn on their own at scaled positions and sizes,
         // then a second buffer draws the stack counts over them.
-        // The game's tooltip panel (as Team's cards): its visible edge is the box's edge.
+        // The box: the original Jade's or the game's tooltip panel (`frame.rs`); its visible
+        // edge is the box's edge.
         let mut paint = Painter::new(origin, scale);
-        let v = gui::VISIBLE;
-        paint.ops.extend(gui::panel([v, v, w - 2.0 * v, h - 2.0 * v], gui::PLAIN));
+        paint.ops.extend(crate::frame::frame(s::style(host), w, h));
 
         let text_x = PAD + icon_room;
         let text_y = PAD + ((content_h - text_h) / 2.0).round();

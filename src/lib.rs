@@ -20,6 +20,7 @@ mod kit;
 #[cfg(not(kit_local))]
 use ::kit;
 mod client;
+mod frame;
 mod payloads;
 mod server;
 mod settings;

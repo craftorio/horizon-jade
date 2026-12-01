@@ -37,6 +37,8 @@ const TOGGLES: &[Toggle] = &[
 ];
 
 const POSITION: &str = "position";
+/// The box's look (Craftorio fork): the original Jade's (default) or the game's tooltip panel.
+const STYLE: &str = "style";
 const SCALE: Number = Number { key: "scale", min: 0.5, max: 2.0, step: 0.1, default: 1.0 };
 
 pub fn specs() -> Vec<SettingSpec> {
@@ -49,6 +51,12 @@ pub fn specs() -> Vec<SettingSpec> {
             0,
         ),
         SCALE.spec(crate::MOD_ID),
+        SettingSpec::choice(
+            STYLE,
+            "jade.config.style",
+            ["jade", "game"].map(|p| format!("jade.config.style.{p}")),
+            0,
+        ),
     ];
     specs.extend(TOGGLES.iter().map(|t| t.spec(crate::MOD_ID)));
     specs
@@ -76,6 +84,20 @@ pub fn position(host: &dyn ClientHost) -> Position {
         Some(1) => Position::Left,
         Some(2) => Position::Right,
         _ => Position::Center,
+    }
+}
+
+/// The box's look: see `frame.rs`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Style {
+    Jade,
+    Game,
+}
+
+pub fn style(host: &dyn ClientHost) -> Style {
+    match host.setting_choice(STYLE) {
+        Some(1) => Style::Game,
+        _ => Style::Jade,
     }
 }
 
