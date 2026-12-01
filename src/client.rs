@@ -15,9 +15,10 @@ use std::sync::atomic::Ordering;
 
 /// The mining bar shows while the last mining prediction is at most this many ticks old.
 const MINING_FRESH: u32 = 4;
-/// Container contents shown at most: two rows of nine.
-const MAX_ITEMS: usize = 18;
+/// Container contents shown at most: four rows of nine, as Jade's rows of nine (Craftorio fork:
+/// was two rows). More items end in a "+N" cell.
 const ITEMS_PER_ROW: usize = 9;
+const MAX_ITEMS: usize = 4 * ITEMS_PER_ROW;
 
 /// Vanilla crops whose `age` property is growth. Any modded block with an `age` property also
 /// counts; vanilla's other `age` blocks (fire, cactus, sugar cane, kelp, bamboo…) use it as an
@@ -44,6 +45,8 @@ pub struct Tooltip {
     /// A mob's health and most, drawn as the HUD's hearts under the title.
     hearts: Option<(f32, f32)>,
     items: Vec<(ItemKey, i32)>,
+    /// Container items past those shown, said in a last "+N" cell.
+    more: usize,
     trades: Vec<Trade>,
     bar: Option<f32>,
 }
@@ -104,6 +107,7 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", &id));
     let mut lines = vec![(id_name(host, "block", &id), Role::Title)];
     let mut items = Vec::new();
+    let mut more = 0;
     let states = host.block_states();
     let text_of = |name: &str| -> Option<String> {
         Some(state.property(&states, name).ok()??.to_owned())
@@ -223,8 +227,10 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
                 .items
                 .iter()
                 .filter_map(|i| Some((item_key(host, &i.id)?, i.count)))
-                .take(MAX_ITEMS)
                 .collect();
+            let (shown, rest) = shown_items(items.len());
+            items.truncate(shown);
+            more = rest;
         }
     }
 
@@ -258,6 +264,7 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
         lines,
         hearts: None,
         items,
+        more,
         trades: Vec::new(),
         bar,
     })
@@ -378,6 +385,7 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
         lines,
         hearts,
         items,
+        more: 0,
         trades,
         bar: None,
     })
@@ -387,6 +395,15 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
 /// 18 px icon beside two lines (Craftorio fork: was 16 and centred).
 fn icon_size(lines: usize) -> f32 {
     if lines >= 2 { 18.0 } else { 16.0 }
+}
+
+/// How many of `len` container items get a cell, and how many are left for a last "+N" cell.
+fn shown_items(len: usize) -> (usize, usize) {
+    if len > MAX_ITEMS {
+        (MAX_ITEMS - 1, len - (MAX_ITEMS - 1))
+    } else {
+        (len, 0)
+    }
 }
 
 /// An item count as Jade shows it under an icon: 64, 1.2k.
@@ -441,8 +458,9 @@ impl Tooltip {
         };
         let text_h = self.lines.len() as f32 * LINE - 1.0 + hearts_h;
         let content_h = text_h.max(if self.icon.is_some() { icon } else { 0.0 });
-        let rows = self.items.len().div_ceil(ITEMS_PER_ROW);
-        let items_w = self.items.len().min(ITEMS_PER_ROW) as f32 * CELL;
+        let cells = self.items.len() + usize::from(self.more > 0);
+        let rows = cells.div_ceil(ITEMS_PER_ROW);
+        let items_w = cells.min(ITEMS_PER_ROW) as f32 * CELL;
         let items_h = rows as f32 * CELL;
         let items_room = if rows > 0 { items_h + 3.0 } else { 0.0 };
         let trades_w = self.trades.iter().map(|t| (t.costs.len() + 1) as f32 * TRADE + ARROW).fold(0.0, f32::max);
@@ -530,6 +548,15 @@ impl Tooltip {
             let colour = if t.out { Role::Bad } else { Role::Info }.colour();
             paint.text(arrow, [ax + (ARROW - arrow_w) / 2.0, ay + 4.0], colour, true);
             icons.push((trade_cell(row, result_slot, arrow_slot), t.result.0, t.result.1));
+        }
+        if self.more > 0 {
+            // "+N" centred in the cell after the last item.
+            let i = self.items.len();
+            let label = format!("+{}", self.more);
+            let lw = draw.text_width(&label);
+            let cx = PAD + (i % ITEMS_PER_ROW) as f32 * CELL + (CELL - lw) / 2.0;
+            let cy = items_y + (i / ITEMS_PER_ROW) as f32 * CELL + 5.0;
+            paint.text(&label, [flip(cx, lw), cy], Role::Info.colour(), true);
         }
         if let Some(progress) = self.bar {
             let bar_y = items_y + items_room + trades_room;
@@ -658,6 +685,13 @@ mod tests {
     fn the_icon_spans_the_name_and_the_next_line() {
         assert_eq!(icon_size(1), 16.0);
         assert_eq!(icon_size(2), 18.0, "the icon spans the name and the mod's name");
+    }
+
+    #[test]
+    fn many_items_end_in_a_count_of_the_rest() {
+        assert_eq!(shown_items(30), (30, 0));
+        assert_eq!(shown_items(MAX_ITEMS), (MAX_ITEMS, 0));
+        assert_eq!(shown_items(MAX_ITEMS + 5), (MAX_ITEMS - 1, 6));
     }
 
     #[test]
