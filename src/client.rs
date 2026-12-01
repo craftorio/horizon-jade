@@ -383,6 +383,12 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
     })
 }
 
+/// The block icon's size: as tall as the title and the next line when there is one, as Jade's
+/// 18 px icon beside two lines (Craftorio fork: was 16 and centred).
+fn icon_size(lines: usize) -> f32 {
+    if lines >= 2 { 18.0 } else { 16.0 }
+}
+
 /// An item count as Jade shows it under an icon: 64, 1.2k.
 fn count_text(count: i32) -> String {
     if count >= 1000 {
@@ -408,7 +414,9 @@ impl Tooltip {
         const TRADE: f32 = 22.0;
         let scale = s::scale(host);
 
-        let icon_room = if self.icon.is_some() { ICON + 4.0 } else { 0.0 };
+        let icon = icon_size(self.lines.len());
+        // Jade's gap between the icon and the lines: 3.
+        let icon_room = if self.icon.is_some() { icon + 3.0 } else { 0.0 };
         let text_w = self
             .lines
             .iter()
@@ -432,7 +440,7 @@ impl Tooltip {
             None => 0.0,
         };
         let text_h = self.lines.len() as f32 * LINE - 1.0 + hearts_h;
-        let content_h = text_h.max(if self.icon.is_some() { ICON } else { 0.0 });
+        let content_h = text_h.max(if self.icon.is_some() { icon } else { 0.0 });
         let rows = self.items.len().div_ceil(ITEMS_PER_ROW);
         let items_w = self.items.len().min(ITEMS_PER_ROW) as f32 * CELL;
         let items_h = rows as f32 * CELL;
@@ -534,9 +542,9 @@ impl Tooltip {
 
         // Icons: box pixels → screen pixels by hand.
         let on_screen = |[bx, by]: [f32; 2]| [origin[0] + bx * scale, origin[1] + by * scale];
-        if let Some(icon) = self.icon {
-            let icon_y = PAD + ((content_h - ICON) / 2.0).round();
-            draw.item(icon, on_screen([flip(PAD, ICON), icon_y]), ICON * scale);
+        if let Some(key) = self.icon {
+            let icon_y = PAD + ((content_h - icon) / 2.0).round();
+            draw.item(key, on_screen([flip(PAD, icon), icon_y]), icon * scale);
         }
         let cell = |i: usize| {
             let cx = PAD + (i % ITEMS_PER_ROW) as f32 * CELL + 1.0;
@@ -644,6 +652,12 @@ mod tests {
     fn trades_are_capped_in_their_order() {
         assert_eq!(crate::payloads::capped(1..=10), vec![1, 2, 3, 4, 5, 6]);
         assert_eq!(crate::payloads::capped(vec![7, 8]), vec![7, 8]);
+    }
+
+    #[test]
+    fn the_icon_spans_the_name_and_the_next_line() {
+        assert_eq!(icon_size(1), 16.0);
+        assert_eq!(icon_size(2), 18.0, "the icon spans the name and the mod's name");
     }
 
     #[test]
