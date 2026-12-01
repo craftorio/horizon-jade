@@ -21,6 +21,7 @@ mod kit;
 use ::kit;
 mod client;
 mod frame;
+mod icon;
 mod payloads;
 mod server;
 mod settings;

@@ -254,7 +254,7 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
     let bar = mining.filter(|_| s::on(host, s::MINING));
 
     worth(lines.len(), items.len(), 0, false, bar.is_some()).then(|| Tooltip {
-        icon: host.block_item(block),
+        icon: crate::icon::block_icon(host, block, &id),
         lines,
         hearts: None,
         items,
