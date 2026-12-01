@@ -66,4 +66,13 @@ CC BY-NC-SA 4.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)): non-commercial us
 
 ## Craftorio fork
 
-This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 0.4.3 (remote `upstream`). It builds against our Horizon fork (`craftorio/horizon`, commit in `HORIZON_COMMIT`) and uses our checkout of Kit (`../horizon-ameliiom-kit`). The code is the original's; only the pins, the Cargo target and the paths differ. The licence (CC BY-NC-SA 4.0: non-commercial use only) and the credits stay as they are.
+This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 0.4.3 (remote `upstream`). It builds against our Horizon fork (`craftorio/horizon`, commit in `HORIZON_COMMIT`) and uses our checkout of Kit (`../horizon-ameliiom-kit`). The licence (CC BY-NC-SA 4.0: non-commercial use only) and the credits stay as they are. Besides the pins, the Cargo target and the paths, the fork changes:
+
+- **The box looks like the original Jade's** default theme (`jade:dark`): a dark panel at 70 % opacity, a 1 px outer line with cut corners and a light border that fades from top to bottom, 4 px from the edge to the content (`src/frame.rs`). **Options > Mods > Jade > Config > Look** brings back the game's own tooltip panel.
+- **The block icon spans the name and the mod's name**: 18 px beside two or more lines (16 px beside one), 3 px from the text, as the original draws it.
+- **Container contents**: rows of nine, up to four rows; a container with more items ends in a "+N" cell. The box always grows to hold all lines and rows.
+- **A placed backpack shows what is inside it**, not its own icon: a block entity that keeps its own item (Sophisticated-style backpacks, our Craftorio Backpacks) is opened, from `minecraft:custom_data` → `inventory` or from `minecraft:container` (`src/nested.rs`). The client asks the server about every mod block, because its block table says a placed backpack has no block entity.
+- **Icons for blocks without an item of their own** (`src/icon.rs`): the mod API has the block's item (`Block.asItem`) but not its pick-block item, so crops, bushes and potted plants had no icon. Now the icon is the item that plants the block, else the first item that exists among the usual seed and produce names (`tomato_seeds` for Gourmet's tomatoes, `coffee_beans` for Respite's coffee bush, `poppy` for a potted poppy). Wheat and beetroots show their produce, as the original's `CropProgressProvider` does.
+- **Russian and Ukrainian** translations.
+
+These changes are kept in small commits, so `upstream` still merges; the icon and contents fixes are general and can be offered to ameliiom.
