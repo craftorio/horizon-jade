@@ -293,13 +293,17 @@ pub fn answer_block(value: PeekBlock, cx: &mut dyn IPayloadContext) -> Result<()
         .filter(|t| *t > 0)
         .map(|t| 1.0 - t as f32 / BREW_TICKS);
 
+    let opened = level
+        .block(read, pos)
+        .and_then(|block| crate::nested::opened(&block.id(read), &data));
     let reply = BlockInfo {
         x: value.x,
         y: value.y,
         z: value.z,
         cooking,
         brewing,
-        items: contents(&data, locked),
+        // Craftorio fork: a placed backpack shows what is inside it (`nested.rs`).
+        items: contents(opened.as_ref().unwrap_or(&data), locked),
         loot: !locked && get(&data, "LootTable").is_some(),
         spawner: compound(&data, "SpawnData")
             .and_then(|s| compound(s, "entity"))

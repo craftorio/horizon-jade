@@ -22,6 +22,7 @@ use ::kit;
 mod client;
 mod frame;
 mod icon;
+mod nested;
 mod payloads;
 mod server;
 mod settings;
@@ -124,7 +125,11 @@ impl Hooks for Mod {
                 }
             }
             Some(CrosshairTarget::Block { pos, state, .. }) => {
-                let has_entity = host.block_states().has_block_entity(state) == Some(true);
+                // Craftorio fork: the client's block table says "no block entity" for some mod
+                // blocks that have one (a placed backpack), so a mod's block is always asked about;
+                // the server answers nothing where there is none.
+                let has_entity = host.block_states().has_block_entity(state) == Some(true)
+                    || !state.block().id(host).starts_with("minecraft:");
                 if has_entity && let Some(ask) = ASK_BLOCK.get() {
                     let _ = ask.send(host, &PeekBlock { x: pos.x, y: pos.y, z: pos.z });
                 }
