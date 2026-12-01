@@ -5,9 +5,16 @@ edition = "2024"
 license = "CC-BY-NC-SA-4.0"
 
 [dependencies]
-# The pinned SDK's API crate, fetched into .horizon/sdk/ by any `cargo horizon-mod` command.
-horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+# The mod API of the craftorio/horizon checkout beside this one, the one the shipped game is built from.
+horizon-mod-api = { path = "../horizon/crates/horizon-mod-api" }
+
+# Kit (craftorio/horizon-ameliiom-kit, the checkout beside this one): the shared code. The launcher adds this edge
+# itself from `[dependencies]` of horizon-mod.toml; the path is for the checks of this mod.
+kit = { package = "mod-kit", path = "../horizon-ameliiom-kit" }
 
 [lints.rust]
 # `kit_local`: set for local builds by horizon-mods/.cargo/config.toml (Kit's source in place).
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kit_local)'] }
+
+# A mod is its own project, not a member of any workspace.
+[workspace]
