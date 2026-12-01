@@ -63,3 +63,7 @@ The source package is `target\horizon-mod\jade.hmod`; the launcher compiles it (
 ## Licence and credits
 
 CC BY-NC-SA 4.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)): non-commercial use only. Adapted from [Jade](https://github.com/Snownee/Jade) by Snownee and contributors and from [jade-horizon](https://github.com/Pierddev/jade-horizon) by Pierddev. No Minecraft assets or data are included. Not affiliated with Snownee, Pierddev or the Horizon project.
+
+## Craftorio fork
+
+This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 0.4.3 (remote `upstream`). It builds against our Horizon fork (`craftorio/horizon`, commit in `HORIZON_COMMIT`) and uses our checkout of Kit (`../horizon-ameliiom-kit`). The code is the original's; only the pins, the Cargo target and the paths differ. The licence (CC BY-NC-SA 4.0: non-commercial use only) and the credits stay as they are.
