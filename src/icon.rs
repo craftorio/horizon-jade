@@ -6,8 +6,14 @@
 //! of its own (a crop, a potted plant, a modded bush with `"item": false`) has air there and had no
 //! icon. For those the icon is found by name: the item that plants the block (`item_block`), else the
 //! first item that exists among the names a crop's seed or produce usually has.
+//!
+//! Craftorio fork: an item counts only when it has an item model (`assets/<ns>/items/<path>.json`), so the icon is
+//! never the missing-texture square. A mod block that stands in for a vanilla one (Lootr's `lootr_chest`) shows the
+//! item of the block it replaces (`minecraft:chest`). With none of these, no icon is drawn.
 use crate::kit::lang::item_key;
-use mod_api::{BlockKey, ClientHost, ItemKey};
+use mod_api::{BlockKey, ClientHost, Identifier, ItemKey, PackType};
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 /// Jade's `CropProgressProvider` icons: the produce, not the seed.
 fn override_of(id: &str) -> Option<&'static str> {
@@ -93,25 +99,85 @@ pub fn candidates(id: &str) -> Vec<String> {
     out
 }
 
+/// The vanilla items that a mod block standing in for a vanilla one may show, best first: the path without its
+/// first word, each shorter tail, and each with `_box`. `lootr:lootr_trapped_chest` gives `minecraft:trapped_chest`,
+/// `minecraft:trapped_chest_box`, `minecraft:chest` and `minecraft:chest_box`; `lootr:lootr_shulker` gives
+/// `minecraft:shulker_box`.
+pub fn replaced(id: &str) -> Vec<String> {
+    let Some((_, path)) = id.split_once(':') else {
+        return Vec::new();
+    };
+    let words: Vec<&str> = path.split('_').collect();
+    let mut out = Vec::new();
+    for start in 1..words.len() {
+        let tail = words[start..].join("_");
+        out.push(format!("minecraft:{tail}"));
+        out.push(format!("minecraft:{tail}_box"));
+    }
+    out
+}
+
+/// Whether the item models of the client's resources can be read: they can when vanilla's stone is found. When they
+/// cannot, every item counts as having a model, as before.
+const PROBE: &str = "minecraft:stone";
+
+/// Whether item `id` has an item model, by id, read once.
+static MODELS: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+fn model_file(host: &dyn ClientHost, id: &str) -> bool {
+    let (ns, path) = id.split_once(':').unwrap_or(("minecraft", id));
+    Identifier::parse(&format!("{ns}:items/{path}.json"))
+        .ok()
+        .and_then(|file| host.resource(PackType::ClientResources, &file))
+        .is_some()
+}
+
+/// Whether `item` has an item model: a missing one draws the missing-texture square.
+fn has_model(host: &dyn ClientHost, item: ItemKey) -> bool {
+    let id = item.id(host);
+    let mut models = MODELS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let models = models.get_or_insert_with(HashMap::new);
+    if !*models
+        .entry(PROBE.to_owned())
+        .or_insert_with(|| model_file(host, PROBE))
+    {
+        return true;
+    }
+    *models
+        .entry(id.clone())
+        .or_insert_with(|| model_file(host, &id))
+}
+
+/// Item `id` when it exists and has a model.
+fn drawable(host: &dyn ClientHost, id: &str) -> Option<ItemKey> {
+    item_key(host, id).filter(|item| has_model(host, *item))
+}
+
 /// The icon of `block` (id `id`), or None when no item fits.
 pub fn block_icon(host: &dyn ClientHost, block: BlockKey, id: &str) -> Option<ItemKey> {
-    if let Some(item) = override_of(id).and_then(|i| item_key(host, i)) {
+    if let Some(item) = override_of(id).and_then(|i| drawable(host, i)) {
         return Some(item);
     }
     let air = item_key(host, "minecraft:air");
-    if let Some(item) = host.block_item(block).filter(|i| Some(*i) != air) {
+    if let Some(item) = host
+        .block_item(block)
+        .filter(|i| Some(*i) != air && has_model(host, *i))
+    {
         return Some(item);
     }
     let found: Vec<ItemKey> = candidates(id)
         .iter()
-        .filter_map(|c| item_key(host, c))
+        .filter_map(|c| drawable(host, c))
         .collect();
     // The item that plants this very block (`tomato_seeds` for `budding_tomatoes`), else the first.
-    found
+    let planted = found
         .iter()
         .find(|item| host.item_block(**item) == Some(block))
         .or(found.first())
-        .copied()
+        .copied();
+    planted.or_else(|| replaced(id).iter().find_map(|c| drawable(host, c)))
 }
 
 #[cfg(test)]
@@ -175,6 +241,19 @@ mod tests {
             candidates("minecraft:attached_melon_stem").contains(&"minecraft:melon_seeds".into())
         );
         assert!(candidates("minecraft:water").contains(&"minecraft:water_bucket".into()));
+    }
+
+    #[test]
+    fn a_stand_in_block_finds_the_block_it_replaces() {
+        let chest = replaced("lootr:lootr_chest");
+        assert_eq!(chest.first().map(String::as_str), Some("minecraft:chest"));
+        let trapped = replaced("lootr:lootr_trapped_chest");
+        assert_eq!(trapped[0], "minecraft:trapped_chest");
+        assert!(trapped.contains(&"minecraft:chest".into()));
+        assert!(replaced("lootr:lootr_shulker").contains(&"minecraft:shulker_box".into()));
+        assert_eq!(replaced("lootr:lootr_barrel")[0], "minecraft:barrel");
+        assert!(replaced("mymod:single").is_empty());
+        assert!(replaced("plain").is_empty());
     }
 
     #[test]
