@@ -16,5 +16,5 @@ kit = "^0.1"
 
 [native]
 game = "26.3"
-horizon = "d87041e9a009f47529cf916b1575bdb8d1ed61ef"
+horizon = "45808d079bd901afb42d0715a777a9e3627a306d"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
