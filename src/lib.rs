@@ -22,6 +22,8 @@ use ::kit;
 mod client;
 mod frame;
 mod icon;
+#[cfg(test)]
+mod lang_tests;
 mod nested;
 mod payloads;
 mod server;
