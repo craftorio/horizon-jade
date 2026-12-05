@@ -123,5 +123,6 @@ pub fn look(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
         more: 0,
         trades,
         bar: None,
+        tools: None,
     })
 }

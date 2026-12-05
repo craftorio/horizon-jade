@@ -23,6 +23,7 @@ Every block has a box, as in the original Jade: plain dirt, sand and stone too, 
   - a note block's note and instrument, a jukebox's disc, a spawner's mob;
   - a container's contents (chest, barrel, hopper, furnace, campfire…), merged by item, up to 18 icons with counts; "Unopened loot" for a structure chest never opened; nothing for a locked container;
   - cooking progress of a furnace, smoker or blast furnace, brewing progress of a brewing stand;
+  - at the end of the name line, the tools that harvest the block, as the original Jade shows them: the lowest tier of each kind that is correct (a wooden pickaxe for stone, an iron one for diamond ore, a shovel for dirt, a hoe for leaves), and for a block that needs a tool a green ✔ or a red ✕ for the tool in your hand (not in creative mode);
   - while you mine, "Needs the right tool" when the tool in your hand (after [Hands](https://github.com/ameliiom/hands) swaps one in) gets no drops;
   - a progress bar while mining.
 - **Entity**: name, health as the HUD's own hearts (rows of ten; a mob with more than twenty hearts shows one heart and 18 / 20), the mod it comes from, and depending on the entity (a player shows the name only: their health is in Team's cards):
@@ -76,6 +77,7 @@ This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 
 - **No missing-texture icon** (`src/icon.rs`): an item is an icon only when its item model (`assets/<ns>/items/<path>.json`) is in the client's resources. A mod block that stands in for a vanilla one shows the item of the block it replaces (Lootr's `lootr_chest` shows a chest, `lootr_shulker` a shulker box); with none, no icon is drawn.
 - **Russian and Ukrainian** translations.
 - **Every block has a box**, as in the original Jade (upstream showed none for a block with only a name, as dirt or sand, and no "Minecraft" line).
+- **The harvest tools** at the end of the name line, with ✔ or ✕, as the original's `HarvestToolProvider` (`src/harvest.rs`).
 - A block has the name and the icon of its state, when a mod gives them (`src/look.rs`): the translation `block.<ns>.<path>.<property>.<value>`. A block in the tag `c:upper_halves` is named as the one below it.
 
 These changes are kept in small commits, so `upstream` still merges; the icon and contents fixes are general and can be offered to ameliiom.

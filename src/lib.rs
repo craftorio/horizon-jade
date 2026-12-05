@@ -23,6 +23,7 @@ mod client;
 mod draw;
 mod entity;
 mod frame;
+mod harvest;
 mod icon;
 mod look;
 #[cfg(test)]

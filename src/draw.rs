@@ -67,10 +67,14 @@ impl Tooltip {
         let icon = icon_size(self.lines.len());
         // Jade's gap between the icon and the lines: 3.
         let icon_room = if self.icon.is_some() { icon + 3.0 } else { 0.0 };
+        // The harvest tools take room at the end of the name line.
+        let tools = self.tools.as_ref().filter(|t| !t.items.is_empty());
+        let tools_w = tools.map_or(0.0, |t| crate::harvest::tools_room(t.items.len()));
         let text_w = self
             .lines
             .iter()
-            .map(|(text, _)| draw.text_width(text))
+            .enumerate()
+            .map(|(i, (text, _))| draw.text_width(text) + if i == 0 { tools_w } else { 0.0 })
             .fold(0.0, f32::max);
         // Hearts: the HUD's rows of ten under the title, or one heart and the numbers for a
         // mob with more than two rows (`hearts_text`).
@@ -242,6 +246,14 @@ impl Tooltip {
             let icon_y = PAD + ((content_h - icon) / 2.0).round();
             draw.item_stack(stack, on_screen([flip(PAD, icon), icon_y]), icon * scale);
         }
+        if let Some(tools) = tools {
+            crate::harvest::draw(
+                draw,
+                tools,
+                |x, y, width| on_screen([flip(w - PAD - x, width), text_y + y]),
+                scale,
+            );
+        }
         let cell = |i: usize| {
             let cx = PAD + (i % ITEMS_PER_ROW) as f32 * CELL + 1.0;
             let cy = items_y + (i / ITEMS_PER_ROW) as f32 * CELL + 1.0;
@@ -275,12 +287,12 @@ impl Tooltip {
 
 /// One `gui_paint` buffer drawn in box pixels: it opens with a pose that moves the box to
 /// `origin` (screen pixels) and scales it, and closes the pose at the end.
-struct Painter {
+pub(crate) struct Painter {
     ops: Vec<GuiDraw>,
 }
 
 impl Painter {
-    fn new(origin: [f32; 2], scale: f32) -> Self {
+    pub(crate) fn new(origin: [f32; 2], scale: f32) -> Self {
         Self {
             ops: vec![GuiDraw::Push(vec![
                 PoseOp::Translate(origin[0], origin[1]),
@@ -303,7 +315,7 @@ impl Painter {
             color,
         });
     }
-    fn text(&mut self, text: &str, [x, y]: [f32; 2], color: u32, shadow: bool) {
+    pub(crate) fn text(&mut self, text: &str, [x, y]: [f32; 2], color: u32, shadow: bool) {
         self.ops.push(GuiDraw::Text {
             text: Text::literal(text),
             x: x.round() as i32,
@@ -312,7 +324,7 @@ impl Painter {
             shadow,
         });
     }
-    fn finish(mut self, draw: &mut dyn DrawContext) {
+    pub(crate) fn finish(mut self, draw: &mut dyn DrawContext) {
         self.ops.push(GuiDraw::Pop);
         // A refusal (text too deep) would only drop this frame's tooltip.
         let _ = draw.gui_paint(&self.ops);

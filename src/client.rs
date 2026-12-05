@@ -42,6 +42,8 @@ pub struct Tooltip {
     pub(crate) more: usize,
     pub(crate) trades: Vec<Trade>,
     pub(crate) bar: Option<f32>,
+    /// The tools that harvest a block, at the end of the name line (`harvest.rs`).
+    pub(crate) tools: Option<crate::harvest::Tools>,
 }
 
 /// One trade row: its costs (one or two), its result, and whether it is out of stock.
@@ -248,6 +250,9 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
             push("jade.wrong_tool", &[], Role::Bad);
         }
     }
+    let tools = s::on(host, s::HARVEST)
+        .then(|| crate::harvest::tools(host, state, &id))
+        .flatten();
     add_mod_line(&mut lines, namespace, s::on(host, s::MOD_NAME));
     let bar = mining.filter(|_| s::on(host, s::MINING));
 
@@ -261,6 +266,7 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
         more,
         trades: Vec::new(),
         bar,
+        tools,
     })
 }
 
