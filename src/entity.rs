@@ -1,5 +1,5 @@
 //! The tooltip of an entity: its name, hearts and what the server says about it.
-use crate::client::{Tooltip, Trade, item_key, mod_line};
+use crate::client::{Tooltip, Trade, add_mod_line, item_key};
 use crate::lock;
 use crate::payloads::ENTITY_INFO;
 use crate::settings::{self as s, Role};
@@ -108,11 +108,8 @@ pub fn look(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
         {
             items.push((key, item.count));
         }
-        if s::on(host, s::MOD_NAME)
-            && let Some((namespace, _)) = info.kind.split_once(':')
-            && mod_line(namespace)
-        {
-            lines.push((words(namespace), Role::Mod));
+        if let Some((namespace, _)) = info.kind.split_once(':') {
+            add_mod_line(&mut lines, namespace, s::on(host, s::MOD_NAME));
         }
     }
     if lines.len() == 1 && lines[0].0.is_empty() && items.is_empty() {

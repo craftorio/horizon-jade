@@ -64,10 +64,13 @@ pub fn look(host: &dyn ClientHost) -> Option<Tooltip> {
 
 pub(crate) use crate::kit::lang::item_key;
 
-/// Whether a mod's name line is said: never for the game's own things (every box said
-/// "Minecraft": seen in the game).
-pub(crate) fn mod_line(namespace: &str) -> bool {
-    namespace != "minecraft"
+/// Ends a box with its mod's name, as the original Jade does for every block and entity:
+/// "Minecraft" for the game's own things too (Craftorio fork: the box of plain dirt or sand was
+/// a name alone and was not shown, so only some blocks had a box).
+pub(crate) fn add_mod_line(lines: &mut Vec<(String, Role)>, namespace: &str, on: bool) {
+    if on {
+        lines.push((words(namespace), Role::Mod));
+    }
 }
 
 /// Whether to warn that the block will drop nothing: only while it is being mined, with the
@@ -76,11 +79,6 @@ pub(crate) fn mod_line(namespace: &str) -> bool {
 /// went stale that way: seen in the game). A tool that can harvest says nothing.
 fn wrong_tool(mining: bool, needs_tool: bool, held_ok: bool) -> bool {
     mining && needs_tool && !held_ok
-}
-
-/// A box worth showing: more than a name (plain stone or grass shows nothing).
-fn worth(lines: usize, items: usize, trades: usize, hearts: bool, bar: bool) -> bool {
-    lines > 1 || items > 0 || trades > 0 || hearts || bar
 }
 
 fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option<Tooltip> {
@@ -250,12 +248,11 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Option
             push("jade.wrong_tool", &[], Role::Bad);
         }
     }
-    if s::on(host, s::MOD_NAME) && mod_line(namespace) {
-        lines.push((words(namespace), Role::Mod));
-    }
+    add_mod_line(&mut lines, namespace, s::on(host, s::MOD_NAME));
     let bar = mining.filter(|_| s::on(host, s::MINING));
 
-    worth(lines.len(), items.len(), 0, false, bar.is_some()).then(|| Tooltip {
+    // Every block has a box, as in the original Jade.
+    Some(Tooltip {
         icon: crate::icon::block_icon(host, block, &id)
             .map(|item| crate::look::icon(item, own.as_ref())),
         lines,
@@ -272,14 +269,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_box_says_only_news() {
-        // Plain terrain: a name alone is no box.
-        assert!(!worth(1, 0, 0, false, false));
-        assert!(worth(2, 0, 0, false, false));
-        assert!(worth(1, 0, 0, false, true), "while mining");
-        assert!(worth(1, 0, 0, true, false), "a mob's hearts");
-        assert!(!mod_line("minecraft"));
-        assert!(mod_line("create"));
+    fn plain_dirt_has_its_name_and_its_mod() {
+        let line = |text: &str, role| (text.to_owned(), role);
+        let mut lines = vec![line("Dirt", Role::Title)];
+        add_mod_line(&mut lines, "minecraft", true);
+        assert_eq!(
+            lines,
+            [line("Dirt", Role::Title), line("Minecraft", Role::Mod)]
+        );
+        let mut lines = vec![line("Copper Barrel", Role::Title)];
+        add_mod_line(&mut lines, "craftorio_barrels", true);
+        assert_eq!(lines[1], line("Craftorio Barrels", Role::Mod));
+        let mut lines = vec![line("Dirt", Role::Title)];
+        add_mod_line(&mut lines, "minecraft", false);
+        assert_eq!(
+            lines.len(),
+            1,
+            "the mod's name is turned off in the settings"
+        );
     }
 
     #[test]

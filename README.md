@@ -14,9 +14,9 @@ A villager's trades (in Arabic the box mirrors, so the arrows point left; the us
 
 ## What it shows
 
-The box is the game's own tooltip panel and shows only news: plain terrain (stone, grass) shows no box, and the game's own things carry no "Minecraft" line.
+Every block has a box, as in the original Jade: plain dirt, sand and stone too, with the mod's name ("Minecraft" for the game's own things). Air and fluids show none.
 
-- **Block**: icon, name (in the game's language), the mod it comes from (modded blocks only), and depending on the block:
+- **Block**: icon, name (in the game's language), the mod it comes from, and depending on the block:
   - crop growth (wheat, carrots, potatoes, beetroots, melon and pumpkin stems, cocoa, nether wart, sweet berries, torchflower, pitcher plant, and any modded crop with an `age` property): "Growth: 57%" or "Mature";
   - honey level and bee count of a hive, compost level, respawn anchor charges, farmland moisture, turtle and sniffer egg hatching, cake slices left;
   - redstone: power (wire, daylight detector, target, sculk sensors, weighted pressure plates), repeater delay, comparator mode, lever state;
@@ -25,7 +25,7 @@ The box is the game's own tooltip panel and shows only news: plain terrain (ston
   - cooking progress of a furnace, smoker or blast furnace, brewing progress of a brewing stand;
   - while you mine, "Needs the right tool" when the tool in your hand (after [Hands](https://github.com/ameliiom/hands) swaps one in) gets no drops;
   - a progress bar while mining.
-- **Entity**: name, health as the HUD's own hearts (rows of ten; a mob with more than twenty hearts shows one heart and 18 / 20), the mod it comes from (modded only), and depending on the entity (a player shows the name only: their health is in Team's cards):
+- **Entity**: name, health as the HUD's own hearts (rows of ten; a mob with more than twenty hearts shows one heart and 18 / 20), the mod it comes from, and depending on the entity (a player shows the name only: their health is in Team's cards):
   - animals: time until adulthood, until they can breed again, love mode, next egg (chickens);
   - tamed animals: owner;
   - horses, donkeys, mules, llamas: speed (blocks/s), jump height (blocks), llama strength;
@@ -75,6 +75,7 @@ This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 
 - **Icons for blocks without an item of their own** (`src/icon.rs`): the mod API has the block's item (`Block.asItem`) but not its pick-block item, so crops, bushes and potted plants had no icon. Now the icon is the item that plants the block, else the first item that exists among the usual seed and produce names (`tomato_seeds` for Gourmet's tomatoes, `coffee_beans` for Respite's coffee bush, `poppy` for a potted poppy). Wheat and beetroots show their produce, as the original's `CropProgressProvider` does.
 - **No missing-texture icon** (`src/icon.rs`): an item is an icon only when its item model (`assets/<ns>/items/<path>.json`) is in the client's resources. A mod block that stands in for a vanilla one shows the item of the block it replaces (Lootr's `lootr_chest` shows a chest, `lootr_shulker` a shulker box); with none, no icon is drawn.
 - **Russian and Ukrainian** translations.
+- **Every block has a box**, as in the original Jade (upstream showed none for a block with only a name, as dirt or sand, and no "Minecraft" line).
 - A block has the name and the icon of its state, when a mod gives them (`src/look.rs`): the translation `block.<ns>.<path>.<property>.<value>`. A block in the tag `c:upper_halves` is named as the one below it.
 
 These changes are kept in small commits, so `upstream` still merges; the icon and contents fixes are general and can be offered to ameliiom.
