@@ -75,5 +75,6 @@ This is the Craftorio fork of [ameliiom/jade](https://github.com/ameliiom/jade) 
 - **Icons for blocks without an item of their own** (`src/icon.rs`): the mod API has the block's item (`Block.asItem`) but not its pick-block item, so crops, bushes and potted plants had no icon. Now the icon is the item that plants the block, else the first item that exists among the usual seed and produce names (`tomato_seeds` for Gourmet's tomatoes, `coffee_beans` for Respite's coffee bush, `poppy` for a potted poppy). Wheat and beetroots show their produce, as the original's `CropProgressProvider` does.
 - **No missing-texture icon** (`src/icon.rs`): an item is an icon only when its item model (`assets/<ns>/items/<path>.json`) is in the client's resources. A mod block that stands in for a vanilla one shows the item of the block it replaces (Lootr's `lootr_chest` shows a chest, `lootr_shulker` a shulker box); with none, no icon is drawn.
 - **Russian and Ukrainian** translations.
+- A block has the name and the icon of its state, when a mod gives them (`src/look.rs`): the translation `block.<ns>.<path>.<property>.<value>`. A block in the tag `c:upper_halves` is named as the one below it.
 
 These changes are kept in small commits, so `upstream` still merges; the icon and contents fixes are general and can be offered to ameliiom.

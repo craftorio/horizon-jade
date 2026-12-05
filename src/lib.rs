@@ -22,6 +22,7 @@ use ::kit;
 mod client;
 mod frame;
 mod icon;
+mod look;
 #[cfg(test)]
 mod lang_tests;
 mod nested;
