@@ -20,6 +20,8 @@ mod kit;
 #[cfg(not(kit_local))]
 use ::kit;
 mod client;
+mod draw;
+mod entity;
 mod frame;
 mod icon;
 mod look;
