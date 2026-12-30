@@ -15,6 +15,6 @@ capabilities = ["registries"]
 kit = "^0.1"
 
 [native]
-game = "26.3"
-horizon = "ce930ca4f754036f028dec4f281e3c8ab7d5c46e"
+game = "26.4.1"
+horizon = "1790f53b2597865dc578f80121116485a7423159"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
